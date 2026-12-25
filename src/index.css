@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  --bg-ivory: #f7f4ee;
+  --bg-sand: #efe9df;
+  --bg-card: #f2f2f4;
+  --ink: #1a1714;
+  --ink-muted: #676869;
+  --chocolate: #4a2e20;
+  --gold: #c6a355;
+  --border-subtle: #dcd6cc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-ivory);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: 'Inter', 'Tajawal', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-ivory);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [dir='rtl'] body,
+  [dir='rtl'] {
+    font-family: 'Tajawal', 'Inter', system-ui, sans-serif;
+  }
+}
+
+.font-serif-editorial {
+  font-family: 'Cormorant Garamond', Georgia, 'Tajawal', serif;
+}
+
+[dir='rtl'] .font-serif-editorial {
+  font-family: 'Tajawal', 'Cormorant Garamond', serif;
+}
