@@ -1,7 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, InputHTMLAttributes, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Edit3,
+  Eye,
+  EyeOff,
   FolderPlus,
   ImagePlus,
   LogOut,
@@ -58,6 +60,27 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = 'orders' | 'products' | 'sections' | 'settings';
+
+function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        {...props}
+        type={visible ? 'text' : 'password'}
+        className={`${props.className || ''} pe-10`}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide' : 'Show'}
+        className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 text-[#676869] hover:text-[#1A1714] cursor-pointer"
+      >
+        {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
 
 export function AdminDashboard({
   lang,
@@ -395,8 +418,7 @@ export function AdminDashboard({
                     <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
                       {t.admin.recoveryKey}
                     </label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       required
                       dir="ltr"
                       value={recoveryKey}
@@ -410,8 +432,7 @@ export function AdminDashboard({
                     <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
                       {t.admin.newPassword}
                     </label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       required
                       minLength={6}
                       value={newPassword}
@@ -459,8 +480,7 @@ export function AdminDashboard({
                 <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
                   {t.admin.password}
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -1317,8 +1337,7 @@ export function AdminDashboard({
                     <label className="block text-[11px] uppercase text-[#676869] mb-1">
                       {t.admin.newPassword}
                     </label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       minLength={6}
                       placeholder="••••••"
                       value={accountPassword}
@@ -1330,8 +1349,7 @@ export function AdminDashboard({
                     <label className="block text-[11px] uppercase text-[#676869] mb-1">
                       {t.admin.newRecoveryKey}
                     </label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       minLength={6}
                       placeholder="••••••"
                       value={accountRecoveryKey}
