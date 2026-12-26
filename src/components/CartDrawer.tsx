@@ -35,7 +35,7 @@ export function CartDrawer({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/45 flex justify-end">
-      <div className="w-full max-w-md bg-[#F7F4EE] text-[#1A1714] h-full flex flex-col shadow-2xl">
+      <div className="w-full max-w-md bg-[#F7F4EE] text-[#1A1714] h-[100dvh] flex flex-col shadow-2xl">
         <div className="px-5 py-4 border-b border-[#DCD6CC] flex items-center justify-between">
           <h3 className="font-serif-editorial text-2xl">{t.cart.title}</h3>
           <button

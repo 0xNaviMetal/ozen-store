@@ -23,6 +23,7 @@ export interface Translations {
     sizeGuide: string;
     colors: string;
     quantity: string;
+    detailsToggle: string;
     addToCart: string;
     addedToCart: string;
     orderNow: string;
@@ -203,6 +204,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sizeGuide: '38 (S) · 40 (M) · 42 (L) · 44 (XL) · 46 (XXL)',
       colors: 'Couleur',
       quantity: 'Quantité',
+      detailsToggle: 'Détails de la coupe & tissu',
       addToCart: 'Ajouter au panier',
       addedToCart: 'Ajouté au panier',
       orderNow: 'Commander maintenant',
@@ -382,6 +384,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sizeGuide: '38 (S) · 40 (M) · 42 (L) · 44 (XL) · 46 (XXL)',
       colors: 'اللون',
       quantity: 'الكمية',
+      detailsToggle: 'تفاصيل القصة والقماش',
       addToCart: 'أضيفي إلى السلة',
       addedToCart: 'تمت الإضافة',
       orderNow: 'اطلبي الآن',
@@ -561,6 +564,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sizeGuide: '38 (S) · 40 (M) · 42 (L) · 44 (XL) · 46 (XXL)',
       colors: 'Color',
       quantity: 'Quantity',
+      detailsToggle: 'Cut & fabric details',
       addToCart: 'Add to Bag',
       addedToCart: 'Added to Bag',
       orderNow: 'Order Now',

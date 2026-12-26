@@ -14,7 +14,7 @@ export function Hero({ settings, lang, t }: HeroProps) {
   };
 
   return (
-    <section id="top" className="relative w-full h-[70vh] min-h-[480px] max-h-[760px] overflow-hidden bg-[#2C1E16]">
+    <section id="top" className="relative w-full h-[62dvh] min-h-[420px] sm:h-[70vh] max-h-[760px] overflow-hidden bg-[#2C1E16]">
       <img
         src={settings.heroImage}
         alt="OZEN Collection"
