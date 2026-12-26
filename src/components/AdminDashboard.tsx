@@ -323,16 +323,34 @@ export function AdminDashboard({
     return (
       <div className="min-h-screen bg-[#F7F4EE] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white/85 border border-[#DCD6CC] p-7 sm:p-9 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <OzenLogo size="sm" />
-            <button
-              type="button"
-              onClick={onBackToStore}
-              className="inline-flex items-center gap-1.5 text-xs text-[#676869] hover:text-[#1A1714] cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {t.admin.viewStore}
-            </button>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 border border-[#DCD6CC] bg-[#F7F4EE] px-1.5 py-1 text-[10px]">
+                {(['fr', 'ar', 'en'] as Language[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onChangeLang(code)}
+                    className={`px-1.5 py-0.5 uppercase cursor-pointer transition-colors ${
+                      lang === code
+                        ? 'bg-[#1A1714] text-white font-semibold'
+                        : 'text-[#676869] hover:text-[#1A1714]'
+                    }`}
+                  >
+                    {code === 'ar' ? 'عربي' : code}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={onBackToStore}
+                className="inline-flex items-center gap-1.5 text-xs text-[#676869] hover:text-[#1A1714] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{t.admin.viewStore}</span>
+              </button>
+            </div>
           </div>
 
           <div>

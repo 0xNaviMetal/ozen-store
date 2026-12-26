@@ -87,40 +87,40 @@ export function ProductGrid({
           {t.catalog.emptySection}
         </div>
       ) : isSingleShowcase ? (
-        /* Signature Split Showcase when the store has 1 flagship product */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center bg-[#EFE9DF]/55 p-5 sm:p-10 border border-[#DCD6CC]/70">
-          <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4">
+        /* Signature Split Showcase — compact on mobile so the whole card fits cleanly */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center bg-[#EFE9DF]/55 p-4 sm:p-8 border border-[#DCD6CC]/70">
+          <div className="lg:col-span-6 grid grid-cols-2 gap-2.5 sm:gap-4">
             {filtered[0].images.slice(0, 2).map((img, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => onOpenProduct(filtered[0])}
-                className="group relative aspect-[2/3] overflow-hidden bg-[#F2F2F4] cursor-pointer"
+                className="group relative aspect-[3/4] sm:aspect-[2/3] overflow-hidden bg-[#F2F2F4] cursor-pointer"
               >
                 <img
                   src={img}
                   alt={filtered[0].title[lang] || filtered[0].title.fr}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </button>
             ))}
           </div>
 
-          <div className="lg:col-span-6 space-y-5">
-            <span className="inline-block text-[11px] tracking-[0.22em] uppercase text-[#4A2E20] border-b border-[#C6A355] pb-1">
+          <div className="lg:col-span-6 space-y-3 sm:space-y-4">
+            <span className="inline-block text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-[#4A2E20] border-b border-[#C6A355] pb-0.5">
               {t.catalog.featuredBadge}
             </span>
 
-            <h3 className="font-serif-editorial text-3xl sm:text-4xl text-[#1A1714]">
+            <h3 className="font-serif-editorial text-2xl sm:text-4xl text-[#1A1714]">
               {filtered[0].title[lang] || filtered[0].title.fr}
             </h3>
 
             <div className="flex items-baseline gap-3">
-              <span className="text-xl font-medium text-[#1A1714]">
+              <span className="text-lg sm:text-xl font-semibold text-[#1A1714]">
                 {filtered[0].priceDzd.toLocaleString()} {t.catalog.currency}
               </span>
               {filtered[0].oldPriceDzd && filtered[0].oldPriceDzd > filtered[0].priceDzd && (
-                <span className="text-sm text-[#676869] line-through">
+                <span className="text-xs sm:text-sm text-[#676869] line-through">
                   {filtered[0].oldPriceDzd.toLocaleString()} {t.catalog.currency}
                 </span>
               )}
@@ -131,19 +131,19 @@ export function ProductGrid({
               )}
             </div>
 
-            <p className="text-sm leading-relaxed text-[#676869]">
+            <p className="hidden sm:block text-sm leading-relaxed text-[#676869]">
               {filtered[0].description[lang] || filtered[0].description.fr}
             </p>
 
             {/* Color Swatches */}
             {filtered[0].colors.length > 0 && (
-              <div className="flex items-center gap-3 text-xs text-[#676869]">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#676869]">
                 <span className="uppercase tracking-wider">{t.catalog.colors}:</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {filtered[0].colors.map((c) => (
                     <span key={c.name} className="inline-flex items-center gap-1.5 text-[#1A1714]">
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-[#DCD6CC]"
+                        className="w-3 h-3 rounded-full border border-[#DCD6CC]"
                         style={{ backgroundColor: c.hex }}
                       />
                       {c.name}
@@ -155,14 +155,14 @@ export function ProductGrid({
 
             {/* Sizes Preview */}
             {filtered[0].sizes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="uppercase tracking-wider text-[#676869] me-1">
                   {t.catalog.sizes}:
                 </span>
                 {filtered[0].sizes.map((s) => (
                   <span
                     key={s}
-                    className="px-2.5 py-1 border border-[#DCD6CC] bg-[#F7F4EE] text-[#1A1714]"
+                    className="px-2 py-0.5 border border-[#DCD6CC] bg-[#F7F4EE] text-[#1A1714]"
                   >
                     {s}
                   </span>
@@ -170,11 +170,11 @@ export function ProductGrid({
               </div>
             )}
 
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={() => onOpenProduct(filtered[0])}
-                className="w-full sm:w-auto px-8 py-3.5 bg-[#1A1714] text-white text-xs tracking-[0.2em] uppercase hover:bg-[#4A2E20] transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-7 py-3 bg-[#1A1714] text-white text-xs tracking-[0.2em] uppercase hover:bg-[#4A2E20] transition-colors cursor-pointer"
               >
                 {t.catalog.orderNow}
               </button>

@@ -169,15 +169,15 @@ export function CodCheckoutForm({
       className="bg-white/95 border border-[#DCD6CC] shadow-sm overflow-hidden"
     >
       {/* Structured Order Header */}
-      <div className="bg-[#1A1714] text-white px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
+      <div className="bg-[#1A1714] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <ShoppingBag className="w-4 h-4 text-[#C6A355] shrink-0" />
-          <h4 className="text-xs sm:text-sm uppercase tracking-[0.14em] font-medium truncate">
+          <h4 className="text-sm sm:text-base font-semibold tracking-wide truncate">
             {t.checkout.title}
           </h4>
         </div>
         <span className="shrink-0 text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#4A2E20] text-[#F7F4EE]">
-          COD · 69 Wilayas
+          69 Wilayas
         </span>
       </div>
 
@@ -191,7 +191,7 @@ export function CodCheckoutForm({
         {/* Customer Info Inputs with Clean Icons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+            <label className="block text-xs sm:text-[13px] font-semibold text-[#1A1714] mb-1.5">
               {t.checkout.fullName} *
             </label>
             <div className="relative">
@@ -208,7 +208,7 @@ export function CodCheckoutForm({
           </div>
 
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+            <label className="block text-xs sm:text-[13px] font-semibold text-[#1A1714] mb-1.5">
               {t.checkout.phone} *
             </label>
             <div className="relative">
@@ -229,7 +229,7 @@ export function CodCheckoutForm({
         {/* Location Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+            <label className="block text-xs sm:text-[13px] font-semibold text-[#1A1714] mb-1.5">
               {t.checkout.wilaya} *
             </label>
             <div className="relative">
@@ -250,7 +250,7 @@ export function CodCheckoutForm({
           </div>
 
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+            <label className="block text-xs sm:text-[13px] font-semibold text-[#1A1714] mb-1.5">
               {t.checkout.commune} *
             </label>
             <input
@@ -266,7 +266,7 @@ export function CodCheckoutForm({
 
         {/* Interactive Delivery Method Cards */}
         <div>
-          <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1.5">
+          <label className="block text-xs sm:text-[13px] font-semibold text-[#1A1714] mb-1.5">
             {t.checkout.deliveryType}
           </label>
           <div className="grid grid-cols-2 gap-2.5">
