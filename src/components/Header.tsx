@@ -15,6 +15,7 @@ interface HeaderProps {
   onOpenCart: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  showAdminShortcut: boolean;
   onOpenAdmin: () => void;
   t: Translations;
 }
@@ -30,6 +31,7 @@ export function Header({
   onOpenCart,
   searchQuery,
   onSearchChange,
+  showAdminShortcut,
   onOpenAdmin,
   t,
 }: HeaderProps) {
@@ -161,15 +163,17 @@ export function Header({
               <Search className="w-5 h-5 stroke-[1.5]" />
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              aria-label={t.nav.admin}
-              title={t.nav.admin}
-              className="p-1.5 hover:opacity-70 transition-opacity cursor-pointer"
-            >
-              <ShieldCheck className="w-5 h-5 stroke-[1.5]" />
-            </button>
+            {showAdminShortcut && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                aria-label={t.nav.admin}
+                title={t.nav.admin}
+                className="p-1.5 hover:opacity-70 transition-opacity cursor-pointer"
+              >
+                <ShieldCheck className="w-5 h-5 stroke-[1.5]" />
+              </button>
+            )}
 
             <button
               type="button"

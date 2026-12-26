@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { Translations } from '../data/i18n';
 import { Language, Order, OrderItem, Product, StoreSettings } from '../types';
 import { CodCheckoutForm } from './CodCheckoutForm';
@@ -28,6 +28,17 @@ export function ProductDetailModal({
   const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+
+  const images = product.images.length > 0 ? product.images : ['/images/abaya-marron.jpg'];
+
+  const stepImage = (delta: number) => {
+    setActiveImgIdx((prev) => (prev + delta + images.length) % images.length);
+  };
+
+  const scrollThumbs = (delta: number) => {
+    thumbStripRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   const handleSelectColor = (colorName: string, imageIndex?: number) => {
     setSelectedColor(colorName);
@@ -65,30 +76,86 @@ export function ProductDetailModal({
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 p-4 sm:p-8 clear-both">
-          {/* Left Gallery */}
+          {/* Left Gallery with Arrow Carousel + Compact Horizontal Thumbnail Strip */}
           <div className="lg:col-span-5 space-y-3">
-            <div className="aspect-[2/3] w-full bg-[#F2F2F4] overflow-hidden">
+            <div className="relative aspect-[2/3] w-full bg-[#F2F2F4] overflow-hidden group">
               <img
-                src={product.images[activeImgIdx] || product.images[0] || '/images/abaya-marron.jpg'}
+                src={images[activeImgIdx] || images[0]}
                 alt={product.title[lang] || product.title.fr}
                 className="w-full h-full object-cover"
               />
+
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => stepImage(-1)}
+                    aria-label="Previous image"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F7F4EE]/90 text-[#1A1714] border border-[#DCD6CC] flex items-center justify-center shadow-sm hover:bg-[#1A1714] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepImage(1)}
+                    aria-label="Next image"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F7F4EE]/90 text-[#1A1714] border border-[#DCD6CC] flex items-center justify-center shadow-sm hover:bg-[#1A1714] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <span
+                    dir="ltr"
+                    className="absolute bottom-2.5 end-2.5 px-2.5 py-0.5 text-[11px] bg-[#1A1714]/75 text-white tracking-wider"
+                  >
+                    {activeImgIdx + 1} / {images.length}
+                  </span>
+                </>
+              )}
             </div>
 
-            {product.images.length > 1 && (
-              <div className="grid grid-cols-4 gap-2">
-                {product.images.map((img, i) => (
+            {images.length > 1 && (
+              <div className="relative flex items-center gap-1.5">
+                {images.length > 4 && (
                   <button
-                    key={i}
                     type="button"
-                    onClick={() => setActiveImgIdx(i)}
-                    className={`aspect-[2/3] overflow-hidden border-2 cursor-pointer ${
-                      activeImgIdx === i ? 'border-[#1A1714]' : 'border-transparent opacity-70'
-                    }`}
+                    onClick={() => scrollThumbs(-180)}
+                    aria-label="Scroll thumbnails left"
+                    className="shrink-0 w-7 h-16 border border-[#DCD6CC] bg-white/80 hover:bg-[#EFE9DF] flex items-center justify-center cursor-pointer"
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                ))}
+                )}
+
+                <div
+                  ref={thumbStripRef}
+                  className="flex gap-2 overflow-x-auto scroll-smooth flex-1 pb-1"
+                >
+                  {images.map((img, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setActiveImgIdx(i)}
+                      className={`shrink-0 w-16 aspect-[2/3] overflow-hidden border-2 cursor-pointer transition-opacity ${
+                        activeImgIdx === i
+                          ? 'border-[#1A1714] opacity-100'
+                          : 'border-transparent opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+
+                {images.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollThumbs(180)}
+                    aria-label="Scroll thumbnails right"
+                    className="shrink-0 w-7 h-16 border border-[#DCD6CC] bg-white/80 hover:bg-[#EFE9DF] flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             )}
           </div>

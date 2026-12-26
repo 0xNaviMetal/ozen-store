@@ -99,6 +99,16 @@ export interface Translations {
     signIn: string;
     demoHint: string;
     wrongPassword: string;
+    forgotPassword: string;
+    resetTitle: string;
+    resetSubtitle: string;
+    recoveryPhone: string;
+    newPassword: string;
+    sendReset: string;
+    backToLogin: string;
+    resetSuccessLocal: string;
+    resetSentFirebase: string;
+    invalidRecovery: string;
     logout: string;
     viewStore: string;
     tabs: {
@@ -263,11 +273,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     admin: {
       loginTitle: 'Espace Administration',
       loginSubtitle: 'Gérez vos commandes, produits, sections et tarifs de livraison.',
-      email: 'Email (optionnel en mode local)',
+      email: 'Adresse e-mail',
       password: 'Mot de passe',
       signIn: 'Se connecter',
-      demoHint: 'Mot de passe par défaut (mode local) : ozen2026',
-      wrongPassword: 'Mot de passe incorrect.',
+      demoHint: 'Par défaut (mode local) : admin@ozen.dz / ozen2026',
+      wrongPassword: 'E-mail ou mot de passe incorrect.',
+      forgotPassword: 'Mot de passe oublié ?',
+      resetTitle: 'Réinitialiser le mot de passe',
+      resetSubtitle: 'Entrez votre e-mail pour recevoir un lien, ou vérifiez avec le téléphone de la boutique.',
+      recoveryPhone: 'Téléphone de la boutique (vérification)',
+      newPassword: 'Nouveau mot de passe',
+      sendReset: 'Réinitialiser',
+      backToLogin: 'Retour à la connexion',
+      resetSuccessLocal: 'Mot de passe mis à jour ! Vous pouvez vous connecter.',
+      resetSentFirebase: 'Un e-mail de réinitialisation a été envoyé.',
+      invalidRecovery: 'Numéro de vérification incorrect (utilisez le numéro service client).',
       logout: 'Déconnexion',
       viewStore: 'Voir la boutique',
       tabs: {
@@ -430,11 +450,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     admin: {
       loginTitle: 'لوحة تحكم المتجر',
       loginSubtitle: 'إدارة الطلبات، المنتجات، الأقسام وأسعار التوصيل.',
-      email: 'البريد الإلكتروني (اختياري محلياً)',
+      email: 'البريد الإلكتروني',
       password: 'كلمة المرور',
       signIn: 'تسجيل الدخول',
-      demoHint: 'كلمة المرور الافتراضية: ozen2026',
-      wrongPassword: 'كلمة المرور غير صحيحة.',
+      demoHint: 'الافتراضي (محلي): admin@ozen.dz / ozen2026',
+      wrongPassword: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+      forgotPassword: 'نسيت كلمة المرور؟',
+      resetTitle: 'استعادة كلمة المرور',
+      resetSubtitle: 'أدخلي بريدك الإلكتروني أو تحققي برقم هاتف المتجر لتعيين كلمة مرور جديدة.',
+      recoveryPhone: 'رقم هاتف المتجر (للتحقق)',
+      newPassword: 'كلمة المرور الجديدة',
+      sendReset: 'تغيير كلمة المرور',
+      backToLogin: 'العودة لتسجيل الدخول',
+      resetSuccessLocal: 'تم تحديث كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.',
+      resetSentFirebase: 'تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني.',
+      invalidRecovery: 'رقم التحقق غير صحيح (استخدمي رقم خدمة الزبائن).',
       logout: 'تسجيل الخروج',
       viewStore: 'عرض المتجر',
       tabs: {
@@ -597,11 +627,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     admin: {
       loginTitle: 'Store Admin',
       loginSubtitle: 'Manage orders, products, sections, and wilaya delivery rates.',
-      email: 'Email (optional in local mode)',
+      email: 'Email Address',
       password: 'Password',
       signIn: 'Sign In',
-      demoHint: 'Default local password: ozen2026',
-      wrongPassword: 'Incorrect password.',
+      demoHint: 'Default (local mode): admin@ozen.dz / ozen2026',
+      wrongPassword: 'Incorrect email or password.',
+      forgotPassword: 'Forgot password?',
+      resetTitle: 'Reset Password',
+      resetSubtitle: 'Enter your email for a reset link, or verify with your store phone number.',
+      recoveryPhone: 'Store Phone Number (Verification)',
+      newPassword: 'New Password',
+      sendReset: 'Reset Password',
+      backToLogin: 'Back to Sign In',
+      resetSuccessLocal: 'Password updated! You can now sign in.',
+      resetSentFirebase: 'Password reset link sent to your email.',
+      invalidRecovery: 'Verification phone number does not match store settings.',
       logout: 'Sign Out',
       viewStore: 'View Store',
       tabs: {

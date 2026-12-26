@@ -8,6 +8,7 @@ import {
 import {
   createOrder,
   fetchStoreData,
+  hasLocalAdminSession,
   removeOrder,
   removeProduct,
   removeSection,
@@ -49,6 +50,7 @@ export function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [isAdminSession, setIsAdminSession] = useState(() => hasLocalAdminSession());
 
   const t = TRANSLATIONS[lang];
 
@@ -176,6 +178,7 @@ export function App() {
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onDeleteOrder={handleDeleteOrder}
         onSaveSettings={handleSaveSettings}
+        onAuthChange={setIsAdminSession}
       />
     );
   }
@@ -195,6 +198,7 @@ export function App() {
         onOpenCart={() => setCartOpen(true)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        showAdminShortcut={isAdminSession}
         onOpenAdmin={() => navigateAdmin(true)}
         t={t}
       />
@@ -221,6 +225,7 @@ export function App() {
         onChangeLang={setLang}
         t={t}
         onSelectSection={setActiveSectionId}
+        showAdminShortcut={isAdminSession}
         onOpenAdmin={() => navigateAdmin(true)}
       />
 

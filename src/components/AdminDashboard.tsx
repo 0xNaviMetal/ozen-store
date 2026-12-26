@@ -16,11 +16,14 @@ import {
 import { ALGERIA_WILAYAS } from '../data/wilayas';
 import { Translations } from '../data/i18n';
 import {
+  adminResetPassword,
   adminSignIn,
   adminSignOut,
+  getLocalAdminCredentials,
   hasLocalAdminSession,
   isCloudinaryConfigured,
   isFirebaseConfigured,
+  updateLocalAdminCredentials,
   uploadProductImage,
 } from '../services/storage';
 import {
@@ -51,6 +54,7 @@ interface AdminDashboardProps {
   onUpdateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   onDeleteOrder: (id: string) => Promise<void>;
   onSaveSettings: (settings: StoreSettings) => Promise<void>;
+  onAuthChange?: (authenticated: boolean) => void;
 }
 
 type AdminTab = 'orders' | 'products' | 'sections' | 'settings';
@@ -71,11 +75,24 @@ export function AdminDashboard({
   onUpdateOrderStatus,
   onDeleteOrder,
   onSaveSettings,
+  onAuthChange,
 }: AdminDashboardProps) {
   const [authenticated, setAuthenticated] = useState(hasLocalAdminSession);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() =>
+    isFirebaseConfigured ? '' : getLocalAdminCredentials().email
+  );
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [recoveryPhone, setRecoveryPhone] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+
+  // Admin account editor (local mode)
+  const [accountEmail, setAccountEmail] = useState(() => getLocalAdminCredentials().email);
+  const [accountPassword, setAccountPassword] = useState(
+    () => getLocalAdminCredentials().password
+  );
 
   const [tab, setTab] = useState<AdminTab>('orders');
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
@@ -114,10 +131,12 @@ export function AdminDashboard({
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setLoginError('');
+    setResetMessage('');
     try {
       const ok = await adminSignIn(email, password);
       if (ok) {
         setAuthenticated(true);
+        onAuthChange?.(true);
       } else {
         setLoginError(t.admin.wrongPassword);
       }
@@ -126,9 +145,35 @@ export function AdminDashboard({
     }
   };
 
+  const handleResetPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setResetMessage('');
+    try {
+      const result = await adminResetPassword({
+        email,
+        recoveryPhone,
+        newPassword,
+        expectedStorePhone: settings.whatsappPhone,
+      });
+      if (result === 'firebase_sent') {
+        setResetMessage(t.admin.resetSentFirebase);
+      } else if (result === 'local_updated') {
+        setResetMessage(t.admin.resetSuccessLocal);
+        setPassword('');
+        setResetMode(false);
+      } else {
+        setLoginError(t.admin.invalidRecovery);
+      }
+    } catch {
+      setLoginError(t.admin.invalidRecovery);
+    }
+  };
+
   const handleLogout = async () => {
     await adminSignOut();
     setAuthenticated(false);
+    onAuthChange?.(false);
   };
 
   const openNewProductForm = () => {
@@ -246,6 +291,9 @@ export function AdminDashboard({
 
   const handleSaveAllSettings = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isFirebaseConfigured && accountEmail.trim() && accountPassword.trim()) {
+      updateLocalAdminCredentials(accountEmail, accountPassword);
+    }
     await onSaveSettings(draftSettings);
     setSettingsSavedMsg(true);
     setTimeout(() => setSettingsSavedMsg(false), 2500);
@@ -269,9 +317,11 @@ export function AdminDashboard({
 
           <div>
             <h1 className="font-serif-editorial text-3xl text-[#1A1714]">
-              {t.admin.loginTitle}
+              {resetMode ? t.admin.resetTitle : t.admin.loginTitle}
             </h1>
-            <p className="text-xs text-[#676869] mt-1">{t.admin.loginSubtitle}</p>
+            <p className="text-xs text-[#676869] mt-1">
+              {resetMode ? t.admin.resetSubtitle : t.admin.loginSubtitle}
+            </p>
           </div>
 
           {loginError && (
@@ -280,47 +330,132 @@ export function AdminDashboard({
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            {isFirebaseConfigured && (
+          {resetMessage && (
+            <div className="p-2.5 text-xs bg-emerald-50 border border-emerald-200 text-emerald-800">
+              {resetMessage}
+            </div>
+          )}
+
+          {resetMode ? (
+            <form onSubmit={handleResetPassword} className="space-y-4">
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
                   {t.admin.email}
                 </label>
                 <input
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
                 />
               </div>
-            )}
 
-            <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
-                {t.admin.password}
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-                className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
-              />
-            </div>
+              {!isFirebaseConfigured && (
+                <>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                      {t.admin.recoveryPhone}
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      dir="ltr"
+                      value={recoveryPhone}
+                      onChange={(e) => setRecoveryPhone(e.target.value)}
+                      placeholder="07XXXXXXXX"
+                      className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                    />
+                  </div>
 
-            {!isFirebaseConfigured && (
-              <p className="text-[11px] text-[#4A2E20] bg-[#EFE9DF] px-3 py-2">
-                {t.admin.demoHint}
-              </p>
-            )}
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                      {t.admin.newPassword}
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                    />
+                  </div>
+                </>
+              )}
 
-            <button
-              type="submit"
-              className="w-full py-3 bg-[#1A1714] text-white text-xs tracking-[0.2em] uppercase hover:bg-[#4A2E20] transition-colors cursor-pointer"
-            >
-              {t.admin.signIn}
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="w-full py-3 bg-[#1A1714] text-white text-xs tracking-[0.2em] uppercase hover:bg-[#4A2E20] transition-colors cursor-pointer"
+              >
+                {t.admin.sendReset}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(false);
+                  setLoginError('');
+                }}
+                className="w-full text-center text-xs text-[#676869] hover:text-[#1A1714] underline underline-offset-4 cursor-pointer"
+              >
+                {t.admin.backToLogin}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                  {t.admin.email}
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                  {t.admin.password}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoFocus
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                />
+              </div>
+
+              {!isFirebaseConfigured && (
+                <p className="text-[11px] text-[#4A2E20] bg-[#EFE9DF] px-3 py-2">
+                  {t.admin.demoHint}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-[#1A1714] text-white text-xs tracking-[0.2em] uppercase hover:bg-[#4A2E20] transition-colors cursor-pointer"
+              >
+                {t.admin.signIn}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(true);
+                  setLoginError('');
+                  setResetMessage('');
+                }}
+                className="w-full text-center text-xs text-[#676869] hover:text-[#1A1714] underline underline-offset-4 cursor-pointer"
+              >
+                {t.admin.forgotPassword}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -744,8 +879,8 @@ export function AdminDashboard({
                   <label className="block text-[11px] uppercase text-[#676869] mb-2">
                     {t.admin.products.photos}
                   </label>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[#1A1714] bg-[#EFE9DF]/60 text-xs cursor-pointer hover:bg-[#EFE9DF]">
+                  <div className="flex items-center gap-3">
+                    <label className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[#1A1714] bg-[#EFE9DF]/60 text-xs cursor-pointer hover:bg-[#EFE9DF]">
                       <ImagePlus className="w-4 h-4" />
                       {uploadingImg ? '...' : t.admin.products.uploadPhotos}
                       <input
@@ -757,20 +892,22 @@ export function AdminDashboard({
                       />
                     </label>
 
-                    {pImages.map((img, i) => (
-                      <div key={i} className="relative w-16 h-24 bg-[#F2F2F4]">
-                        <img src={img} alt="" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPImages((prev) => prev.filter((_, idx) => idx !== i))
-                          }
-                          className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
+                    <div className="flex gap-2 overflow-x-auto py-1 flex-1">
+                      {pImages.map((img, i) => (
+                        <div key={i} className="relative shrink-0 w-16 h-24 bg-[#F2F2F4]">
+                          <img src={img} alt="" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPImages((prev) => prev.filter((_, idx) => idx !== i))
+                            }
+                            className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -1121,6 +1258,36 @@ export function AdminDashboard({
                 })}
               </div>
             </div>
+
+            {!isFirebaseConfigured && (
+              <div className="bg-white/85 border border-[#DCD6CC] p-5 space-y-4">
+                <h3 className="font-serif-editorial text-2xl">{t.admin.loginTitle}</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                      {t.admin.email}
+                    </label>
+                    <input
+                      type="email"
+                      value={accountEmail}
+                      onChange={(e) => setAccountEmail(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                      {t.admin.password}
+                    </label>
+                    <input
+                      type="password"
+                      value={accountPassword}
+                      onChange={(e) => setAccountPassword(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center gap-4">
               <button

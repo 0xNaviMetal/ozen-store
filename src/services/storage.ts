@@ -9,7 +9,12 @@ import {
   query,
   orderBy,
 } from 'firebase/firestore';
-import { getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
@@ -50,6 +55,7 @@ const LS_KEYS = {
   orders: 'ozen_orders_v1',
   settings: 'ozen_settings_v1',
   adminPass: 'ozen_admin_session_v1',
+  adminCreds: 'ozen_admin_creds_v1',
 };
 
 function readLocal<T>(key: string, fallback: T): T {
@@ -188,17 +194,51 @@ export async function saveSettings(settings: StoreSettings): Promise<void> {
   await setDoc(doc(db, 'settings', 'store'), settings);
 }
 
+export function getLocalAdminCredentials(): { email: string; password: string } {
+  const defaultEmail = import.meta.env.VITE_ADMIN_EMAIL || 'admin@ozen.dz';
+  const defaultPassword = import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026';
+  return readLocal(LS_KEYS.adminCreds, { email: defaultEmail, password: defaultPassword });
+}
+
+export function updateLocalAdminCredentials(email: string, password: string): void {
+  writeLocal(LS_KEYS.adminCreds, {
+    email: email.trim().toLowerCase(),
+    password,
+  });
+}
+
 export async function adminSignIn(email: string, password: string): Promise<boolean> {
   if (!auth) {
-    const expected = import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026';
-    if (password === expected) {
+    const creds = getLocalAdminCredentials();
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail === creds.email.toLowerCase() && password === creds.password) {
       localStorage.setItem(LS_KEYS.adminPass, 'true');
       return true;
     }
     return false;
   }
-  await signInWithEmailAndPassword(auth, email, password);
+  await signInWithEmailAndPassword(auth, email.trim(), password);
   return true;
+}
+
+export async function adminResetPassword(params: {
+  email: string;
+  recoveryPhone?: string;
+  newPassword?: string;
+  expectedStorePhone: string;
+}): Promise<'firebase_sent' | 'local_updated' | 'invalid_recovery'> {
+  if (auth) {
+    await sendPasswordResetEmail(auth, params.email.trim());
+    return 'firebase_sent';
+  }
+  const cleanInputPhone = (params.recoveryPhone || '').replace(/\D/g, '');
+  const cleanStorePhone = params.expectedStorePhone.replace(/\D/g, '');
+  if (!cleanInputPhone || cleanInputPhone !== cleanStorePhone || !params.newPassword?.trim()) {
+    return 'invalid_recovery';
+  }
+  const current = getLocalAdminCredentials();
+  updateLocalAdminCredentials(params.email.trim() || current.email, params.newPassword.trim());
+  return 'local_updated';
 }
 
 export async function adminSignOut(): Promise<void> {

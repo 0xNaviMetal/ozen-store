@@ -20,6 +20,7 @@ interface FooterProps {
   onChangeLang: (lang: Language) => void;
   t: Translations;
   onSelectSection: (id: string) => void;
+  showAdminShortcut: boolean;
   onOpenAdmin: () => void;
 }
 
@@ -48,6 +49,7 @@ export function Footer({
   onChangeLang,
   t,
   onSelectSection,
+  showAdminShortcut,
   onOpenAdmin,
 }: FooterProps) {
   const scrollToCollection = (sectionId: string) => {
@@ -271,16 +273,18 @@ export function Footer({
                 </button>
               ))}
             </div>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#676869] hover:text-[#1A1714] transition-colors cursor-pointer"
-              >
-                <Lock className="w-3 h-3" />
-                <span>{t.footer.adminAccess}</span>
-              </button>
-            </div>
+            {showAdminShortcut && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="inline-flex items-center gap-1.5 text-[11px] text-[#676869] hover:text-[#1A1714] transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{t.footer.adminAccess}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
