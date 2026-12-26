@@ -19,7 +19,7 @@ import {
   adminResetPassword,
   adminSignIn,
   adminSignOut,
-  getLocalAdminCredentials,
+  getLocalAdminEmail,
   hasLocalAdminSession,
   isCloudinaryConfigured,
   isFirebaseConfigured,
@@ -78,9 +78,7 @@ export function AdminDashboard({
   onAuthChange,
 }: AdminDashboardProps) {
   const [authenticated, setAuthenticated] = useState(hasLocalAdminSession);
-  const [email, setEmail] = useState(() =>
-    isFirebaseConfigured ? '' : getLocalAdminCredentials().email
-  );
+  const [email, setEmail] = useState(() => (isFirebaseConfigured ? '' : getLocalAdminEmail()));
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [resetMode, setResetMode] = useState(false);
@@ -88,11 +86,9 @@ export function AdminDashboard({
   const [newPassword, setNewPassword] = useState('');
   const [resetMessage, setResetMessage] = useState('');
 
-  // Admin account editor (local mode)
-  const [accountEmail, setAccountEmail] = useState(() => getLocalAdminCredentials().email);
-  const [accountPassword, setAccountPassword] = useState(
-    () => getLocalAdminCredentials().password
-  );
+  // Admin account editor (local mode — never prefill existing password)
+  const [accountEmail, setAccountEmail] = useState(() => getLocalAdminEmail());
+  const [accountPassword, setAccountPassword] = useState('');
 
   const [tab, setTab] = useState<AdminTab>('orders');
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
@@ -133,10 +129,12 @@ export function AdminDashboard({
     setLoginError('');
     setResetMessage('');
     try {
-      const ok = await adminSignIn(email, password);
-      if (ok) {
+      const status = await adminSignIn(email, password);
+      if (status === 'ok') {
         setAuthenticated(true);
         onAuthChange?.(true);
+      } else if (status === 'locked') {
+        setLoginError(t.admin.tooManyAttempts);
       } else {
         setLoginError(t.admin.wrongPassword);
       }
@@ -161,7 +159,11 @@ export function AdminDashboard({
       } else if (result === 'local_updated') {
         setResetMessage(t.admin.resetSuccessLocal);
         setPassword('');
+        setNewPassword('');
+        setRecoveryPhone('');
         setResetMode(false);
+      } else if (result === 'locked') {
+        setLoginError(t.admin.tooManyAttempts);
       } else {
         setLoginError(t.admin.invalidRecovery);
       }
@@ -218,6 +220,8 @@ export function AdminDashboard({
     try {
       const uploaded = await Promise.all(Array.from(files).map((f) => uploadProductImage(f)));
       setPImages((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Invalid image file');
     } finally {
       setUploadingImg(false);
     }
@@ -291,8 +295,9 @@ export function AdminDashboard({
 
   const handleSaveAllSettings = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isFirebaseConfigured && accountEmail.trim() && accountPassword.trim()) {
-      updateLocalAdminCredentials(accountEmail, accountPassword);
+    if (!isFirebaseConfigured && accountEmail.trim()) {
+      await updateLocalAdminCredentials(accountEmail, accountPassword || undefined);
+      setAccountPassword('');
     }
     await onSaveSettings(draftSettings);
     setSettingsSavedMsg(true);
@@ -1276,10 +1281,12 @@ export function AdminDashboard({
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase text-[#676869] mb-1">
-                      {t.admin.password}
+                      {t.admin.newPassword}
                     </label>
                     <input
                       type="password"
+                      minLength={6}
+                      placeholder="••••••"
                       value={accountPassword}
                       onChange={(e) => setAccountPassword(e.target.value)}
                       className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"

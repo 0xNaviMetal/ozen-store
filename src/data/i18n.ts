@@ -99,6 +99,7 @@ export interface Translations {
     signIn: string;
     demoHint: string;
     wrongPassword: string;
+    tooManyAttempts: string;
     forgotPassword: string;
     resetTitle: string;
     resetSubtitle: string;
@@ -276,8 +277,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       email: 'Adresse e-mail',
       password: 'Mot de passe',
       signIn: 'Se connecter',
-      demoHint: 'Par défaut (mode local) : admin@ozen.dz / ozen2026',
+      demoHint: 'Connectez-vous avec votre compte administrateur OZEN.',
       wrongPassword: 'E-mail ou mot de passe incorrect.',
+      tooManyAttempts: 'Trop de tentatives. Réessayez dans 60 secondes.',
       forgotPassword: 'Mot de passe oublié ?',
       resetTitle: 'Réinitialiser le mot de passe',
       resetSubtitle: 'Entrez votre e-mail pour recevoir un lien, ou vérifiez avec le téléphone de la boutique.',
@@ -453,8 +455,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       email: 'البريد الإلكتروني',
       password: 'كلمة المرور',
       signIn: 'تسجيل الدخول',
-      demoHint: 'الافتراضي (محلي): admin@ozen.dz / ozen2026',
+      demoHint: 'سجلي الدخول بحساب إدارة متجر OZEN.',
       wrongPassword: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+      tooManyAttempts: 'محاولات كثيرة خاطئة. يرجى الانتظار 60 ثانية.',
       forgotPassword: 'نسيت كلمة المرور؟',
       resetTitle: 'استعادة كلمة المرور',
       resetSubtitle: 'أدخلي بريدك الإلكتروني أو تحققي برقم هاتف المتجر لتعيين كلمة مرور جديدة.',
@@ -630,8 +633,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       email: 'Email Address',
       password: 'Password',
       signIn: 'Sign In',
-      demoHint: 'Default (local mode): admin@ozen.dz / ozen2026',
+      demoHint: 'Sign in with your OZEN Store administrator account.',
       wrongPassword: 'Incorrect email or password.',
+      tooManyAttempts: 'Too many failed attempts. Please wait 60 seconds.',
       forgotPassword: 'Forgot password?',
       resetTitle: 'Reset Password',
       resetSubtitle: 'Enter your email for a reset link, or verify with your store phone number.',

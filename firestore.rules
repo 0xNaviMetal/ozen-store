@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Public storefront catalog & settings: readable by anyone, writable only by admin
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /sections/{sectionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Customer COD orders: anyone can CREATE a valid 'new' order,
+    // ONLY authenticated admin can READ, UPDATE, or DELETE customer PII (names, phones, addresses)
+    match /orders/{orderId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if
+        request.resource.data.status == 'new' &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() >= 2 &&
+        request.resource.data.customerName.size() <= 80 &&
+        request.resource.data.phone is string &&
+        request.resource.data.phone.matches('^0[567][0-9]{8}$') &&
+        request.resource.data.wilayaCode is string &&
+        request.resource.data.commune is string &&
+        request.resource.data.commune.size() >= 2 &&
+        request.resource.data.commune.size() <= 100 &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() >= 1 &&
+        request.resource.data.items.size() <= 20 &&
+        request.resource.data.totalDzd is number &&
+        request.resource.data.totalDzd > 0;
+    }
+  }
+}

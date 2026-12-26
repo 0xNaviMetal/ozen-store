@@ -48,13 +48,29 @@ export function CodCheckoutForm({
     e.preventDefault();
     setError('');
 
-    const cleanPhone = phone.replace(/\s+/g, '');
+    const cleanPhone = phone.replace(/\D/g, '');
     if (!customerName.trim() || !cleanPhone || !wilayaCode || !commune.trim()) {
       setError(t.checkout.requiredError);
       return;
     }
-    if (!/^0[567]\d{8}$/.test(cleanPhone) && cleanPhone.length < 9) {
+    if (!/^0[567]\d{8}$/.test(cleanPhone)) {
       setError(t.checkout.invalidPhoneError);
+      return;
+    }
+    if (subtotal <= 0 || items.length === 0) {
+      setError(t.checkout.requiredError);
+      return;
+    }
+
+    const lastOrderAt = Number(localStorage.getItem('ozen_last_order_ts') || '0');
+    if (Date.now() - lastOrderAt < 15000) {
+      setError(
+        lang === 'ar'
+          ? 'يرجى الانتظار قليلاً قبل إرسال طلب آخر.'
+          : lang === 'en'
+          ? 'Please wait a few seconds before placing another order.'
+          : 'Veuillez patienter quelques secondes avant d’envoyer une autre commande.'
+      );
       return;
     }
 
@@ -81,6 +97,7 @@ export function CodCheckoutForm({
         createdAt: Date.now(),
       };
       await onSubmitOrder(order);
+      localStorage.setItem('ozen_last_order_ts', String(Date.now()));
       setCompletedOrder(order);
     } catch {
       setError('Error saving order. Please try again.');
@@ -156,6 +173,7 @@ export function CodCheckoutForm({
           </label>
           <input
             type="text"
+            maxLength={80}
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder={t.checkout.fullNamePlaceholder}
@@ -170,6 +188,7 @@ export function CodCheckoutForm({
           <input
             type="tel"
             dir="ltr"
+            maxLength={14}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t.checkout.phonePlaceholder}
@@ -203,6 +222,7 @@ export function CodCheckoutForm({
           </label>
           <input
             type="text"
+            maxLength={100}
             value={commune}
             onChange={(e) => setCommune(e.target.value)}
             placeholder={t.checkout.communePlaceholder}
@@ -247,6 +267,7 @@ export function CodCheckoutForm({
       <div>
         <input
           type="text"
+          maxLength={200}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder={t.checkout.notesPlaceholder}

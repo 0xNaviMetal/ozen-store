@@ -54,16 +54,55 @@ const LS_KEYS = {
   products: 'ozen_products_v1',
   orders: 'ozen_orders_v1',
   settings: 'ozen_settings_v1',
-  adminPass: 'ozen_admin_session_v1',
-  adminCreds: 'ozen_admin_creds_v1',
+  adminSession: 'ozen_admin_session_v2',
+  adminCreds: 'ozen_admin_creds_v2',
+  adminLockout: 'ozen_admin_lockout_v1',
 };
+
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60 * 1000; // 60 seconds
+const ALLOWED_IMAGE_MIME = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export function sanitizeSafeUrl(raw: string, fallback = ''): string {
+  const val = (raw || '').trim();
+  if (!val) return fallback;
+  if (val.startsWith('/')) return val;
+  if (/^data:image\/(webp|png|jpeg|jpg|gif|avif);base64,[a-zA-Z0-9+/=]+$/.test(val)) {
+    return val;
+  }
+  try {
+    const parsed = new URL(val);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 function readLocal<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     if (raw) return JSON.parse(raw) as T;
   } catch {
-    // ignore parse errors and use a fresh clone of fallback
+    // ignore parse errors and return fresh fallback clone
   }
   return structuredClone(fallback);
 }
@@ -109,15 +148,19 @@ export async function fetchStoreData(): Promise<{
 }
 
 export async function saveProduct(product: Product): Promise<void> {
+  const safeProduct: Product = {
+    ...product,
+    images: product.images.map((u) => sanitizeSafeUrl(u, '/images/abaya-marron.jpg')),
+  };
   if (!db) {
     const list = readLocal<Product[]>(LS_KEYS.products, INITIAL_PRODUCTS);
-    const idx = list.findIndex((p) => p.id === product.id);
-    if (idx >= 0) list[idx] = product;
-    else list.unshift(product);
+    const idx = list.findIndex((p) => p.id === safeProduct.id);
+    if (idx >= 0) list[idx] = safeProduct;
+    else list.unshift(safeProduct);
     writeLocal(LS_KEYS.products, list);
     return;
   }
-  await setDoc(doc(db, 'products', product.id), product);
+  await setDoc(doc(db, 'products', safeProduct.id), safeProduct);
 }
 
 export async function removeProduct(productId: string): Promise<void> {
@@ -187,38 +230,111 @@ export async function removeOrder(orderId: string): Promise<void> {
 }
 
 export async function saveSettings(settings: StoreSettings): Promise<void> {
+  const safeSettings: StoreSettings = {
+    ...settings,
+    instagramUrl: sanitizeSafeUrl(
+      settings.instagramUrl,
+      'https://www.instagram.com/ozen.store.dz/'
+    ),
+    heroImage: sanitizeSafeUrl(settings.heroImage, '/images/hero-banner.jpg'),
+  };
   if (!db) {
-    writeLocal(LS_KEYS.settings, settings);
+    writeLocal(LS_KEYS.settings, safeSettings);
     return;
   }
-  await setDoc(doc(db, 'settings', 'store'), settings);
+  await setDoc(doc(db, 'settings', 'store'), safeSettings);
 }
 
-export function getLocalAdminCredentials(): { email: string; password: string } {
+export function getLocalAdminEmail(): string {
   const defaultEmail = import.meta.env.VITE_ADMIN_EMAIL || 'admin@ozen.dz';
-  const defaultPassword = import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026';
-  return readLocal(LS_KEYS.adminCreds, { email: defaultEmail, password: defaultPassword });
+  const stored = readLocal<{ email: string; passwordHash?: string } | null>(
+    LS_KEYS.adminCreds,
+    null
+  );
+  return stored?.email || defaultEmail;
 }
 
-export function updateLocalAdminCredentials(email: string, password: string): void {
+export async function updateLocalAdminCredentials(
+  email: string,
+  newPassword?: string
+): Promise<void> {
+  const stored = readLocal<{ email: string; passwordHash?: string } | null>(
+    LS_KEYS.adminCreds,
+    null
+  );
+  const currentHash =
+    stored?.passwordHash ||
+    (await sha256Hex(import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026'));
+
   writeLocal(LS_KEYS.adminCreds, {
     email: email.trim().toLowerCase(),
-    password,
+    passwordHash: newPassword?.trim() ? await sha256Hex(newPassword.trim()) : currentHash,
   });
 }
 
-export async function adminSignIn(email: string, password: string): Promise<boolean> {
+export function getLoginLockoutRemainingSeconds(): number {
+  const state = readLocal<{ count: number; until: number }>(LS_KEYS.adminLockout, {
+    count: 0,
+    until: 0,
+  });
+  const rem = Math.ceil((state.until - Date.now()) / 1000);
+  return rem > 0 ? rem : 0;
+}
+
+function recordFailedAttempt(): void {
+  const state = readLocal<{ count: number; until: number }>(LS_KEYS.adminLockout, {
+    count: 0,
+    until: 0,
+  });
+  const nextCount = state.count + 1;
+  writeLocal(LS_KEYS.adminLockout, {
+    count: nextCount >= MAX_LOGIN_ATTEMPTS ? 0 : nextCount,
+    until: nextCount >= MAX_LOGIN_ATTEMPTS ? Date.now() + LOCKOUT_DURATION_MS : 0,
+  });
+}
+
+function clearFailedAttempts(): void {
+  localStorage.removeItem(LS_KEYS.adminLockout);
+}
+
+export async function adminSignIn(
+  email: string,
+  password: string
+): Promise<'ok' | 'invalid' | 'locked'> {
+  if (getLoginLockoutRemainingSeconds() > 0) return 'locked';
+
   if (!auth) {
-    const creds = getLocalAdminCredentials();
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === creds.email.toLowerCase() && password === creds.password) {
-      localStorage.setItem(LS_KEYS.adminPass, 'true');
-      return true;
+    const stored = readLocal<{ email: string; passwordHash?: string } | null>(
+      LS_KEYS.adminCreds,
+      null
+    );
+    const expectedEmail = (
+      stored?.email ||
+      import.meta.env.VITE_ADMIN_EMAIL ||
+      'admin@ozen.dz'
+    ).toLowerCase();
+    const expectedHash =
+      stored?.passwordHash ||
+      (await sha256Hex(import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026'));
+    const inputHash = await sha256Hex(password);
+
+    if (email.trim().toLowerCase() === expectedEmail && inputHash === expectedHash) {
+      clearFailedAttempts();
+      writeLocal(LS_KEYS.adminSession, { expiresAt: Date.now() + SESSION_TTL_MS });
+      return 'ok';
     }
-    return false;
+    recordFailedAttempt();
+    return 'invalid';
   }
-  await signInWithEmailAndPassword(auth, email.trim(), password);
-  return true;
+
+  try {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+    clearFailedAttempts();
+    return 'ok';
+  } catch {
+    recordFailedAttempt();
+    return 'invalid';
+  }
 }
 
 export async function adminResetPassword(params: {
@@ -226,24 +342,32 @@ export async function adminResetPassword(params: {
   recoveryPhone?: string;
   newPassword?: string;
   expectedStorePhone: string;
-}): Promise<'firebase_sent' | 'local_updated' | 'invalid_recovery'> {
+}): Promise<'firebase_sent' | 'local_updated' | 'invalid_recovery' | 'locked'> {
+  if (getLoginLockoutRemainingSeconds() > 0) return 'locked';
+
   if (auth) {
     await sendPasswordResetEmail(auth, params.email.trim());
     return 'firebase_sent';
   }
   const cleanInputPhone = (params.recoveryPhone || '').replace(/\D/g, '');
   const cleanStorePhone = params.expectedStorePhone.replace(/\D/g, '');
-  if (!cleanInputPhone || cleanInputPhone !== cleanStorePhone || !params.newPassword?.trim()) {
+  if (
+    !cleanInputPhone ||
+    cleanInputPhone !== cleanStorePhone ||
+    !params.newPassword?.trim() ||
+    params.newPassword.trim().length < 6
+  ) {
+    recordFailedAttempt();
     return 'invalid_recovery';
   }
-  const current = getLocalAdminCredentials();
-  updateLocalAdminCredentials(params.email.trim() || current.email, params.newPassword.trim());
+  clearFailedAttempts();
+  await updateLocalAdminCredentials(params.email.trim() || getLocalAdminEmail(), params.newPassword);
   return 'local_updated';
 }
 
 export async function adminSignOut(): Promise<void> {
   if (!auth) {
-    localStorage.removeItem(LS_KEYS.adminPass);
+    localStorage.removeItem(LS_KEYS.adminSession);
     return;
   }
   await signOut(auth);
@@ -251,14 +375,26 @@ export async function adminSignOut(): Promise<void> {
 
 export function hasLocalAdminSession(): boolean {
   if (auth) return Boolean(auth.currentUser);
-  return localStorage.getItem(LS_KEYS.adminPass) === 'true';
+  const sess = readLocal<{ expiresAt: number } | null>(LS_KEYS.adminSession, null);
+  if (!sess || sess.expiresAt < Date.now()) {
+    localStorage.removeItem(LS_KEYS.adminSession);
+    return false;
+  }
+  return true;
 }
 
 /**
- * Compresses an image in-browser to WebP for fast 4G loading.
- * If Cloudinary env vars are set, uploads to Cloudinary and returns the CDN URL.
+ * Validates file type/size and compresses image in-browser to WebP for fast 4G loading.
+ * If Cloudinary env vars are set, uploads to Cloudinary and returns the HTTPS CDN URL.
  */
 export async function uploadProductImage(file: File): Promise<string> {
+  if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+    throw new Error('Unsupported image format (JPEG, PNG, WebP, GIF, AVIF only)');
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error('Image exceeds 10 MB limit');
+  }
+
   if (isCloudinaryConfigured) {
     const form = new FormData();
     form.append('file', file);
@@ -270,7 +406,7 @@ export async function uploadProductImage(file: File): Promise<string> {
     });
     if (!res.ok) throw new Error('Cloudinary upload failed');
     const data = (await res.json()) as { secure_url: string };
-    return data.secure_url;
+    return sanitizeSafeUrl(data.secure_url);
   }
 
   return new Promise((resolve, reject) => {
