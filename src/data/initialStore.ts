@@ -44,7 +44,12 @@ export const INITIAL_PRODUCTS: Product[] = [
     },
     priceDzd: 6800,
     oldPriceDzd: 7500,
-    images: ['/images/abaya-marron.jpg', '/images/abaya-noir.jpg'],
+    images: [
+      '/images/abaya-marron.jpg',
+      '/images/abaya-noir.jpg',
+      '/images/abaya-model-noir.jpg',
+      '/images/abaya-rack.jpg',
+    ],
     colors: [
       { name: 'Marron Chocolat', hex: '#4A2E20', imageIndex: 0 },
       { name: 'Noir Classique', hex: '#1A1714', imageIndex: 1 },

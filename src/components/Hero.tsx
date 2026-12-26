@@ -20,7 +20,7 @@ export function Hero({ settings, lang, t }: HeroProps) {
         alt="OZEN Collection"
         className="w-full h-full object-cover object-center"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-black/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/30" />
 
       <div className="absolute inset-0 max-w-7xl mx-auto px-6 sm:px-10 flex flex-col justify-end pb-14 sm:pb-20">
         <div className="max-w-xl text-white">
