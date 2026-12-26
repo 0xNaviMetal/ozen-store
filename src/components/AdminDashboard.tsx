@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Edit3,
@@ -124,6 +124,16 @@ export function AdminDashboard({
   const [bulkHome, setBulkHome] = useState('600');
   const [bulkDesk, setBulkDesk] = useState('400');
   const [settingsSavedMsg, setSettingsSavedMsg] = useState(false);
+
+  useEffect(() => {
+    setDraftSettings(settings);
+  }, [settings]);
+
+  useEffect(() => {
+    if (!pSectionId && sections.length > 0) {
+      setPSectionId(sections[0].id);
+    }
+  }, [sections, pSectionId]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
