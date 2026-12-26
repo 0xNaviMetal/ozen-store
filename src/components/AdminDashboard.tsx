@@ -63,18 +63,21 @@ type AdminTab = 'orders' | 'products' | 'sections' | 'settings';
 
 function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const [visible, setVisible] = useState(false);
+  const isForcedLtr = props.dir === 'ltr';
   return (
     <div className="relative">
       <input
         {...props}
         type={visible ? 'text' : 'password'}
-        className={`${props.className || ''} pe-10`}
+        className={`${props.className || ''} ${isForcedLtr ? 'pr-10' : 'pe-10'}`}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Hide' : 'Show'}
-        className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 text-[#676869] hover:text-[#1A1714] cursor-pointer"
+        className={`absolute top-1/2 -translate-y-1/2 p-1 text-[#676869] hover:text-[#1A1714] cursor-pointer ${
+          isForcedLtr ? 'right-2.5' : 'end-2.5'
+        }`}
       >
         {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>
