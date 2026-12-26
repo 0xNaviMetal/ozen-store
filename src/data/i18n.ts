@@ -103,7 +103,8 @@ export interface Translations {
     forgotPassword: string;
     resetTitle: string;
     resetSubtitle: string;
-    recoveryPhone: string;
+    recoveryKey: string;
+    newRecoveryKey: string;
     newPassword: string;
     sendReset: string;
     backToLogin: string;
@@ -282,14 +283,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       tooManyAttempts: 'Trop de tentatives. Réessayez dans 60 secondes.',
       forgotPassword: 'Mot de passe oublié ?',
       resetTitle: 'Réinitialiser le mot de passe',
-      resetSubtitle: 'Entrez votre e-mail pour recevoir un lien, ou vérifiez avec le téléphone de la boutique.',
-      recoveryPhone: 'Téléphone de la boutique (vérification)',
+      resetSubtitle: 'Entrez votre e-mail et votre clé secrète de récupération.',
+      recoveryKey: 'Clé secrète de récupération',
+      newRecoveryKey: 'Nouvelle clé de récupération (optionnel)',
       newPassword: 'Nouveau mot de passe',
       sendReset: 'Réinitialiser',
       backToLogin: 'Retour à la connexion',
       resetSuccessLocal: 'Mot de passe mis à jour ! Vous pouvez vous connecter.',
       resetSentFirebase: 'Un e-mail de réinitialisation a été envoyé.',
-      invalidRecovery: 'Numéro de vérification incorrect (utilisez le numéro service client).',
+      invalidRecovery: 'E-mail ou clé secrète incorrecte.',
       logout: 'Déconnexion',
       viewStore: 'Voir la boutique',
       tabs: {
@@ -460,14 +462,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       tooManyAttempts: 'محاولات كثيرة خاطئة. يرجى الانتظار 60 ثانية.',
       forgotPassword: 'نسيت كلمة المرور؟',
       resetTitle: 'استعادة كلمة المرور',
-      resetSubtitle: 'أدخلي بريدك الإلكتروني أو تحققي برقم هاتف المتجر لتعيين كلمة مرور جديدة.',
-      recoveryPhone: 'رقم هاتف المتجر (للتحقق)',
+      resetSubtitle: 'أدخلي بريدك الإلكتروني ومفتاح الاستعادة السري لتعيين كلمة مرور جديدة.',
+      recoveryKey: 'مفتاح الاستعادة السري',
+      newRecoveryKey: 'مفتاح استعادة جديد (اختياري)',
       newPassword: 'كلمة المرور الجديدة',
       sendReset: 'تغيير كلمة المرور',
       backToLogin: 'العودة لتسجيل الدخول',
       resetSuccessLocal: 'تم تحديث كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.',
       resetSentFirebase: 'تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني.',
-      invalidRecovery: 'رقم التحقق غير صحيح (استخدمي رقم خدمة الزبائن).',
+      invalidRecovery: 'البريد الإلكتروني أو مفتاح الاستعادة غير صحيح.',
       logout: 'تسجيل الخروج',
       viewStore: 'عرض المتجر',
       tabs: {
@@ -638,14 +641,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       tooManyAttempts: 'Too many failed attempts. Please wait 60 seconds.',
       forgotPassword: 'Forgot password?',
       resetTitle: 'Reset Password',
-      resetSubtitle: 'Enter your email for a reset link, or verify with your store phone number.',
-      recoveryPhone: 'Store Phone Number (Verification)',
+      resetSubtitle: 'Enter your admin email and private recovery key.',
+      recoveryKey: 'Private Recovery Key',
+      newRecoveryKey: 'New Recovery Key (optional)',
       newPassword: 'New Password',
       sendReset: 'Reset Password',
       backToLogin: 'Back to Sign In',
       resetSuccessLocal: 'Password updated! You can now sign in.',
       resetSentFirebase: 'Password reset link sent to your email.',
-      invalidRecovery: 'Verification phone number does not match store settings.',
+      invalidRecovery: 'Incorrect email or recovery key.',
       logout: 'Sign Out',
       viewStore: 'View Store',
       tabs: {

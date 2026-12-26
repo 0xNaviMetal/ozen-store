@@ -18,7 +18,7 @@ Minimalist editorial storefront & Cash-on-Delivery (69 Wilayas) order system bui
 npm install
 npm run dev
 ```
-Local dev fallback admin credentials (never shown in the live UI): `admin@ozen.dz` / `ozen2026` (override via `VITE_ADMIN_EMAIL` and `VITE_ADMIN_LOCAL_PASSWORD`).
+Local dev fallback admin credentials (never shown in the live UI): `admin@ozen.dz` / `ozen2026`, recovery key `OZEN-REC-8472` (override via `VITE_ADMIN_EMAIL`, `VITE_ADMIN_LOCAL_PASSWORD`, `VITE_ADMIN_RECOVERY_KEY` or inside `/admin` → Settings).
 
 ## Free Production Deployment (Cloudflare Pages + Firebase + Cloudinary)
 1. Create a free **Firebase Spark** project, enable **Firestore** + **Authentication > Email/Password**, add her verified admin account, and deploy [`firestore.rules`](./firestore.rules) in **Firestore → Rules**.

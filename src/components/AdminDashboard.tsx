@@ -82,13 +82,14 @@ export function AdminDashboard({
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [resetMode, setResetMode] = useState(false);
-  const [recoveryPhone, setRecoveryPhone] = useState('');
+  const [recoveryKey, setRecoveryKey] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetMessage, setResetMessage] = useState('');
 
-  // Admin account editor (local mode — never prefill existing password)
+  // Admin account editor (local mode — never prefill existing password or recovery key)
   const [accountEmail, setAccountEmail] = useState(() => getLocalAdminEmail());
   const [accountPassword, setAccountPassword] = useState('');
+  const [accountRecoveryKey, setAccountRecoveryKey] = useState('');
 
   const [tab, setTab] = useState<AdminTab>('orders');
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
@@ -150,9 +151,8 @@ export function AdminDashboard({
     try {
       const result = await adminResetPassword({
         email,
-        recoveryPhone,
+        recoveryKey,
         newPassword,
-        expectedStorePhone: settings.whatsappPhone,
       });
       if (result === 'firebase_sent') {
         setResetMessage(t.admin.resetSentFirebase);
@@ -160,7 +160,7 @@ export function AdminDashboard({
         setResetMessage(t.admin.resetSuccessLocal);
         setPassword('');
         setNewPassword('');
-        setRecoveryPhone('');
+        setRecoveryKey('');
         setResetMode(false);
       } else if (result === 'locked') {
         setLoginError(t.admin.tooManyAttempts);
@@ -296,8 +296,13 @@ export function AdminDashboard({
   const handleSaveAllSettings = async (e: FormEvent) => {
     e.preventDefault();
     if (!isFirebaseConfigured && accountEmail.trim()) {
-      await updateLocalAdminCredentials(accountEmail, accountPassword || undefined);
+      await updateLocalAdminCredentials(
+        accountEmail,
+        accountPassword || undefined,
+        accountRecoveryKey || undefined
+      );
       setAccountPassword('');
+      setAccountRecoveryKey('');
     }
     await onSaveSettings(draftSettings);
     setSettingsSavedMsg(true);
@@ -360,15 +365,15 @@ export function AdminDashboard({
                 <>
                   <div>
                     <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
-                      {t.admin.recoveryPhone}
+                      {t.admin.recoveryKey}
                     </label>
                     <input
-                      type="tel"
+                      type="password"
                       required
                       dir="ltr"
-                      value={recoveryPhone}
-                      onChange={(e) => setRecoveryPhone(e.target.value)}
-                      placeholder="07XXXXXXXX"
+                      value={recoveryKey}
+                      onChange={(e) => setRecoveryKey(e.target.value)}
+                      placeholder="••••••"
                       className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
                     />
                   </div>
@@ -380,6 +385,7 @@ export function AdminDashboard({
                     <input
                       type="password"
                       required
+                      minLength={6}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
@@ -1267,7 +1273,7 @@ export function AdminDashboard({
             {!isFirebaseConfigured && (
               <div className="bg-white/85 border border-[#DCD6CC] p-5 space-y-4">
                 <h3 className="font-serif-editorial text-2xl">{t.admin.loginTitle}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase text-[#676869] mb-1">
                       {t.admin.email}
@@ -1289,6 +1295,19 @@ export function AdminDashboard({
                       placeholder="••••••"
                       value={accountPassword}
                       onChange={(e) => setAccountPassword(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                      {t.admin.newRecoveryKey}
+                    </label>
+                    <input
+                      type="password"
+                      minLength={6}
+                      placeholder="••••••"
+                      value={accountRecoveryKey}
+                      onChange={(e) => setAccountRecoveryKey(e.target.value)}
                       className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
                     />
                   </div>

@@ -55,7 +55,7 @@ const LS_KEYS = {
   orders: 'ozen_orders_v1',
   settings: 'ozen_settings_v1',
   adminSession: 'ozen_admin_session_v2',
-  adminCreds: 'ozen_admin_creds_v2',
+  adminCreds: 'ozen_admin_creds_v3',
   adminLockout: 'ozen_admin_lockout_v1',
 };
 
@@ -245,30 +245,42 @@ export async function saveSettings(settings: StoreSettings): Promise<void> {
   await setDoc(doc(db, 'settings', 'store'), safeSettings);
 }
 
+interface LocalCreds {
+  email: string;
+  passwordHash: string;
+  recoveryHash: string;
+}
+
+const DEFAULT_LOCAL_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'admin@ozen.dz';
+const DEFAULT_LOCAL_PASS = import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026';
+const DEFAULT_RECOVERY_KEY = import.meta.env.VITE_ADMIN_RECOVERY_KEY || 'OZEN-REC-8472';
+
+async function getStoredCreds(): Promise<LocalCreds> {
+  const stored = readLocal<Partial<LocalCreds> | null>(LS_KEYS.adminCreds, null);
+  return {
+    email: (stored?.email || DEFAULT_LOCAL_EMAIL).toLowerCase(),
+    passwordHash: stored?.passwordHash || (await sha256Hex(DEFAULT_LOCAL_PASS)),
+    recoveryHash: stored?.recoveryHash || (await sha256Hex(DEFAULT_RECOVERY_KEY)),
+  };
+}
+
 export function getLocalAdminEmail(): string {
-  const defaultEmail = import.meta.env.VITE_ADMIN_EMAIL || 'admin@ozen.dz';
-  const stored = readLocal<{ email: string; passwordHash?: string } | null>(
-    LS_KEYS.adminCreds,
-    null
-  );
-  return stored?.email || defaultEmail;
+  const stored = readLocal<{ email?: string } | null>(LS_KEYS.adminCreds, null);
+  return stored?.email || DEFAULT_LOCAL_EMAIL;
 }
 
 export async function updateLocalAdminCredentials(
   email: string,
-  newPassword?: string
+  newPassword?: string,
+  newRecoveryKey?: string
 ): Promise<void> {
-  const stored = readLocal<{ email: string; passwordHash?: string } | null>(
-    LS_KEYS.adminCreds,
-    null
-  );
-  const currentHash =
-    stored?.passwordHash ||
-    (await sha256Hex(import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026'));
-
+  const current = await getStoredCreds();
   writeLocal(LS_KEYS.adminCreds, {
-    email: email.trim().toLowerCase(),
-    passwordHash: newPassword?.trim() ? await sha256Hex(newPassword.trim()) : currentHash,
+    email: email.trim().toLowerCase() || current.email,
+    passwordHash: newPassword?.trim() ? await sha256Hex(newPassword.trim()) : current.passwordHash,
+    recoveryHash: newRecoveryKey?.trim()
+      ? await sha256Hex(newRecoveryKey.trim())
+      : current.recoveryHash,
   });
 }
 
@@ -304,21 +316,10 @@ export async function adminSignIn(
   if (getLoginLockoutRemainingSeconds() > 0) return 'locked';
 
   if (!auth) {
-    const stored = readLocal<{ email: string; passwordHash?: string } | null>(
-      LS_KEYS.adminCreds,
-      null
-    );
-    const expectedEmail = (
-      stored?.email ||
-      import.meta.env.VITE_ADMIN_EMAIL ||
-      'admin@ozen.dz'
-    ).toLowerCase();
-    const expectedHash =
-      stored?.passwordHash ||
-      (await sha256Hex(import.meta.env.VITE_ADMIN_LOCAL_PASSWORD || 'ozen2026'));
+    const creds = await getStoredCreds();
     const inputHash = await sha256Hex(password);
 
-    if (email.trim().toLowerCase() === expectedEmail && inputHash === expectedHash) {
+    if (email.trim().toLowerCase() === creds.email && inputHash === creds.passwordHash) {
       clearFailedAttempts();
       writeLocal(LS_KEYS.adminSession, { expiresAt: Date.now() + SESSION_TTL_MS });
       return 'ok';
@@ -339,9 +340,8 @@ export async function adminSignIn(
 
 export async function adminResetPassword(params: {
   email: string;
-  recoveryPhone?: string;
+  recoveryKey?: string;
   newPassword?: string;
-  expectedStorePhone: string;
 }): Promise<'firebase_sent' | 'local_updated' | 'invalid_recovery' | 'locked'> {
   if (getLoginLockoutRemainingSeconds() > 0) return 'locked';
 
@@ -349,11 +349,13 @@ export async function adminResetPassword(params: {
     await sendPasswordResetEmail(auth, params.email.trim());
     return 'firebase_sent';
   }
-  const cleanInputPhone = (params.recoveryPhone || '').replace(/\D/g, '');
-  const cleanStorePhone = params.expectedStorePhone.replace(/\D/g, '');
+  const creds = await getStoredCreds();
+  const cleanKey = (params.recoveryKey || '').trim();
+  const keyHash = cleanKey ? await sha256Hex(cleanKey) : '';
   if (
-    !cleanInputPhone ||
-    cleanInputPhone !== cleanStorePhone ||
+    params.email.trim().toLowerCase() !== creds.email ||
+    !cleanKey ||
+    keyHash !== creds.recoveryHash ||
     !params.newPassword?.trim() ||
     params.newPassword.trim().length < 6
   ) {
@@ -361,7 +363,7 @@ export async function adminResetPassword(params: {
     return 'invalid_recovery';
   }
   clearFailedAttempts();
-  await updateLocalAdminCredentials(params.email.trim() || getLocalAdminEmail(), params.newPassword);
+  await updateLocalAdminCredentials(creds.email, params.newPassword);
   return 'local_updated';
 }
 
