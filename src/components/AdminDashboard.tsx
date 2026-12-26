@@ -21,11 +21,7 @@ import {
   adminResetPassword,
   adminSignIn,
   adminSignOut,
-  getLocalAdminEmail,
-  hasLocalAdminSession,
   isCloudinaryConfigured,
-  isFirebaseConfigured,
-  updateLocalAdminCredentials,
   uploadProductImage,
 } from '../services/storage';
 import {
@@ -48,6 +44,9 @@ interface AdminDashboardProps {
   products: Product[];
   orders: Order[];
   settings: StoreSettings;
+  cloudConnected: boolean;
+  initialAuthenticated: boolean;
+  initialAdminEmail: string;
   onBackToStore: () => void;
   onSaveProduct: (product: Product) => Promise<void>;
   onDeleteProduct: (id: string) => Promise<void>;
@@ -55,8 +54,11 @@ interface AdminDashboardProps {
   onDeleteSection: (id: string) => Promise<void>;
   onUpdateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   onDeleteOrder: (id: string) => Promise<void>;
-  onSaveSettings: (settings: StoreSettings) => Promise<void>;
-  onAuthChange?: (authenticated: boolean) => void;
+  onSaveSettings: (
+    settings: StoreSettings,
+    account?: { email?: string; newPassword?: string; newRecoveryKey?: string }
+  ) => Promise<void>;
+  onAuthChange?: (authenticated: boolean, email?: string) => void;
 }
 
 type AdminTab = 'orders' | 'products' | 'sections' | 'settings';
@@ -93,6 +95,9 @@ export function AdminDashboard({
   products,
   orders,
   settings,
+  cloudConnected,
+  initialAuthenticated,
+  initialAdminEmail,
   onBackToStore,
   onSaveProduct,
   onDeleteProduct,
@@ -103,8 +108,8 @@ export function AdminDashboard({
   onSaveSettings,
   onAuthChange,
 }: AdminDashboardProps) {
-  const [authenticated, setAuthenticated] = useState(hasLocalAdminSession);
-  const [email, setEmail] = useState(() => (isFirebaseConfigured ? '' : getLocalAdminEmail()));
+  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const [email, setEmail] = useState(initialAdminEmail);
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [resetMode, setResetMode] = useState(false);
@@ -112,10 +117,21 @@ export function AdminDashboard({
   const [newPassword, setNewPassword] = useState('');
   const [resetMessage, setResetMessage] = useState('');
 
-  // Admin account editor (local mode — never prefill existing password or recovery key)
-  const [accountEmail, setAccountEmail] = useState(() => getLocalAdminEmail());
+  // Admin account editor (never prefill existing password or recovery key)
+  const [accountEmail, setAccountEmail] = useState(initialAdminEmail);
   const [accountPassword, setAccountPassword] = useState('');
   const [accountRecoveryKey, setAccountRecoveryKey] = useState('');
+
+  useEffect(() => {
+    setAuthenticated(initialAuthenticated);
+  }, [initialAuthenticated]);
+
+  useEffect(() => {
+    if (initialAdminEmail) {
+      setEmail((prev) => prev || initialAdminEmail);
+      setAccountEmail(initialAdminEmail);
+    }
+  }, [initialAdminEmail]);
 
   const [tab, setTab] = useState<AdminTab>('orders');
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'all'>('all');
@@ -166,11 +182,12 @@ export function AdminDashboard({
     setLoginError('');
     setResetMessage('');
     try {
-      const status = await adminSignIn(email, password);
-      if (status === 'ok') {
+      const res = await adminSignIn(email, password);
+      if (res.status === 'ok') {
         setAuthenticated(true);
-        onAuthChange?.(true);
-      } else if (status === 'locked') {
+        if (res.email) setAccountEmail(res.email);
+        onAuthChange?.(true, res.email || email);
+      } else if (res.status === 'locked') {
         setLoginError(t.admin.tooManyAttempts);
       } else {
         setLoginError(t.admin.wrongPassword);
@@ -190,9 +207,7 @@ export function AdminDashboard({
         recoveryKey,
         newPassword,
       });
-      if (result === 'firebase_sent') {
-        setResetMessage(t.admin.resetSentFirebase);
-      } else if (result === 'local_updated') {
+      if (result === 'local_updated') {
         setResetMessage(t.admin.resetSuccessLocal);
         setPassword('');
         setNewPassword('');
@@ -331,16 +346,13 @@ export function AdminDashboard({
 
   const handleSaveAllSettings = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isFirebaseConfigured && accountEmail.trim()) {
-      await updateLocalAdminCredentials(
-        accountEmail,
-        accountPassword || undefined,
-        accountRecoveryKey || undefined
-      );
-      setAccountPassword('');
-      setAccountRecoveryKey('');
-    }
-    await onSaveSettings(draftSettings);
+    await onSaveSettings(draftSettings, {
+      email: accountEmail.trim() || undefined,
+      newPassword: accountPassword.trim() || undefined,
+      newRecoveryKey: accountRecoveryKey.trim() || undefined,
+    });
+    setAccountPassword('');
+    setAccountRecoveryKey('');
     setSettingsSavedMsg(true);
     setTimeout(() => setSettingsSavedMsg(false), 2500);
   };
@@ -415,36 +427,32 @@ export function AdminDashboard({
                 />
               </div>
 
-              {!isFirebaseConfigured && (
-                <>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
-                      {t.admin.recoveryKey}
-                    </label>
-                    <PasswordInput
-                      required
-                      dir="ltr"
-                      value={recoveryKey}
-                      onChange={(e) => setRecoveryKey(e.target.value)}
-                      placeholder="••••••"
-                      className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
-                    />
-                  </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                  {t.admin.recoveryKey}
+                </label>
+                <PasswordInput
+                  required
+                  dir="ltr"
+                  value={recoveryKey}
+                  onChange={(e) => setRecoveryKey(e.target.value)}
+                  placeholder="••••••"
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                />
+              </div>
 
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
-                      {t.admin.newPassword}
-                    </label>
-                    <PasswordInput
-                      required
-                      minLength={6}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
-                    />
-                  </div>
-                </>
-              )}
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[#676869] mb-1">
+                  {t.admin.newPassword}
+                </label>
+                <PasswordInput
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#C0BDB8] text-sm outline-none focus:border-[#1A1714]"
+                />
+              </div>
 
               <button
                 type="submit"
@@ -492,11 +500,9 @@ export function AdminDashboard({
                 />
               </div>
 
-              {!isFirebaseConfigured && (
-                <p className="text-[11px] text-[#4A2E20] bg-[#EFE9DF] px-3 py-2">
-                  {t.admin.demoHint}
-                </p>
-              )}
+              <p className="text-[11px] text-[#4A2E20] bg-[#EFE9DF] px-3 py-2">
+                {t.admin.demoHint}
+              </p>
 
               <button
                 type="submit"
@@ -536,7 +542,7 @@ export function AdminDashboard({
           <div className="flex items-center gap-3">
             <OzenLogo inverted size="sm" />
             <span className="hidden sm:inline text-[11px] uppercase tracking-widest text-[#C6A355] border-s border-white/20 ps-3">
-              Admin · {isFirebaseConfigured ? 'Firebase' : 'Local Mode'}
+              Admin · {cloudConnected ? 'Cloud Sync (D1)' : 'Local Fallback'}
             </span>
           </div>
 
@@ -736,7 +742,9 @@ export function AdminDashboard({
               <p className="text-xs text-[#676869]">
                 {isCloudinaryConfigured
                   ? 'Cloudinary CDN active'
-                  : 'Local WebP image compression active (works offline & free)'}
+                  : cloudConnected
+                  ? 'Cloudflare D1 Media Sync active (syncs across all devices)'
+                  : 'Local WebP image mode'}
               </p>
               <button
                 type="button"
@@ -1321,48 +1329,46 @@ export function AdminDashboard({
               </div>
             </div>
 
-            {!isFirebaseConfigured && (
-              <div className="bg-white/85 border border-[#DCD6CC] p-5 space-y-4">
-                <h3 className="font-serif-editorial text-2xl">{t.admin.loginTitle}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
-                      {t.admin.email}
-                    </label>
-                    <input
-                      type="email"
-                      value={accountEmail}
-                      onChange={(e) => setAccountEmail(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
-                      {t.admin.newPassword}
-                    </label>
-                    <PasswordInput
-                      minLength={6}
-                      placeholder="••••••"
-                      value={accountPassword}
-                      onChange={(e) => setAccountPassword(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] uppercase text-[#676869] mb-1">
-                      {t.admin.newRecoveryKey}
-                    </label>
-                    <PasswordInput
-                      minLength={6}
-                      placeholder="••••••"
-                      value={accountRecoveryKey}
-                      onChange={(e) => setAccountRecoveryKey(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
-                    />
-                  </div>
+            <div className="bg-white/85 border border-[#DCD6CC] p-5 space-y-4">
+              <h3 className="font-serif-editorial text-2xl">{t.admin.loginTitle}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                    {t.admin.email}
+                  </label>
+                  <input
+                    type="email"
+                    value={accountEmail}
+                    onChange={(e) => setAccountEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                    {t.admin.newPassword}
+                  </label>
+                  <PasswordInput
+                    minLength={6}
+                    placeholder="••••••"
+                    value={accountPassword}
+                    onChange={(e) => setAccountPassword(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-[#676869] mb-1">
+                    {t.admin.newRecoveryKey}
+                  </label>
+                  <PasswordInput
+                    minLength={6}
+                    placeholder="••••••"
+                    value={accountRecoveryKey}
+                    onChange={(e) => setAccountRecoveryKey(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#C0BDB8] text-sm"
+                  />
                 </div>
               </div>
-            )}
+            </div>
 
             <div className="flex items-center gap-4">
               <button

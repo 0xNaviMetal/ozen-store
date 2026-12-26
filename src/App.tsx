@@ -6,15 +6,16 @@ import {
   INITIAL_SETTINGS,
 } from './data/initialStore';
 import {
+  checkAdminSession,
   createOrder,
+  fetchAdminOrders,
   fetchStoreData,
-  hasLocalAdminSession,
   removeOrder,
   removeProduct,
   removeSection,
   saveProduct,
   saveSection,
-  saveSettings,
+  saveSettingsAndAccount,
   updateOrderStatus,
 } from './services/storage';
 import {
@@ -44,13 +45,15 @@ export function App() {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState<Order[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(INITIAL_SETTINGS);
+  const [cloudConnected, setCloudConnected] = useState(false);
 
   const [activeSectionId, setActiveSectionId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [isAdminSession, setIsAdminSession] = useState(() => hasLocalAdminSession());
+  const [isAdminSession, setIsAdminSession] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
 
   const t = TRANSLATIONS[lang];
 
@@ -59,12 +62,20 @@ export function App() {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
+  const reloadStore = async () => {
+    const data = await fetchStoreData();
+    setSections(data.sections);
+    setProducts(data.products);
+    setSettings(data.settings);
+    setOrders(data.orders);
+    setCloudConnected(data.cloudConnected);
+  };
+
   useEffect(() => {
-    fetchStoreData().then((data) => {
-      setSections(data.sections);
-      setProducts(data.products);
-      setSettings(data.settings);
-      setOrders(data.orders);
+    reloadStore();
+    checkAdminSession().then((sess) => {
+      setIsAdminSession(sess.authenticated);
+      if (sess.email) setAdminEmail(sess.email);
     });
   }, []);
 
@@ -85,6 +96,7 @@ export function App() {
   const navigateAdmin = (open: boolean) => {
     setIsAdminRoute(open);
     window.history.pushState({}, '', open ? '/admin' : '/');
+    reloadStore();
   };
 
   const handleAddToCart = (item: OrderItem) => {
@@ -105,20 +117,20 @@ export function App() {
   };
 
   const handleSubmitOrder = async (order: Order) => {
-    await createOrder(order);
-    setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev : [order, ...prev]));
+    const saved = await createOrder(order);
+    setOrders((prev) => (prev.some((o) => o.id === saved.id) ? prev : [saved, ...prev]));
   };
 
   const handleSaveProduct = async (product: Product) => {
-    await saveProduct(product);
+    const saved = await saveProduct(product);
     setProducts((prev) => {
-      const idx = prev.findIndex((p) => p.id === product.id);
+      const idx = prev.findIndex((p) => p.id === saved.id);
       if (idx >= 0) {
         const next = [...prev];
-        next[idx] = product;
+        next[idx] = saved;
         return next;
       }
-      return [product, ...prev];
+      return [saved, ...prev];
     });
   };
 
@@ -155,9 +167,24 @@ export function App() {
     setOrders((prev) => prev.filter((o) => o.id !== id));
   };
 
-  const handleSaveSettings = async (next: StoreSettings) => {
-    await saveSettings(next);
+  const handleSaveSettings = async (
+    next: StoreSettings,
+    account?: { email?: string; newPassword?: string; newRecoveryKey?: string }
+  ) => {
+    const res = await saveSettingsAndAccount(next, account);
     setSettings(next);
+    if (res.email) setAdminEmail(res.email);
+  };
+
+  const handleAuthChange = async (authenticated: boolean, email?: string) => {
+    setIsAdminSession(authenticated);
+    if (email) setAdminEmail(email);
+    if (authenticated) {
+      const freshOrders = await fetchAdminOrders();
+      setOrders(freshOrders);
+    } else {
+      setOrders([]);
+    }
   };
 
   if (isAdminRoute) {
@@ -170,6 +197,9 @@ export function App() {
         products={products}
         orders={orders}
         settings={settings}
+        cloudConnected={cloudConnected}
+        initialAuthenticated={isAdminSession}
+        initialAdminEmail={adminEmail}
         onBackToStore={() => navigateAdmin(false)}
         onSaveProduct={handleSaveProduct}
         onDeleteProduct={handleDeleteProduct}
@@ -178,7 +208,7 @@ export function App() {
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onDeleteOrder={handleDeleteOrder}
         onSaveSettings={handleSaveSettings}
-        onAuthChange={setIsAdminSession}
+        onAuthChange={handleAuthChange}
       />
     );
   }
